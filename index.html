@@ -99,7 +99,7 @@ dialog{border:none;border-radius:18px;padding:0;max-width:min(1100px,92vw);backg
     <div>
       <h2>Trazado del recorrido sobre mapa</h2>
       <div id="map" aria-label="Mapa del recorrido"></div>
-      <p class="map-note">Mapa base de OpenStreetMap con el track superpuesto. Verde: inicio · naranja: final.</p>
+      <p class="map-note">Ortofoto territorial de GRAFCAN / IDECanarias con el track en amarillo. Verde: inicio · naranja: final. Puedes cambiar al mapa convencional con el selector de capas.</p>
     </div>
     <div>
       <h2>Perfil de elevación</h2>
@@ -129,7 +129,7 @@ dialog{border:none;border-radius:18px;padding:0;max-width:min(1100px,92vw);backg
 <footer>
   <strong>Guiniguada · Tan cerca y tan desconocido</strong><br>
   Material didáctico para el alumnado de 1.º del ciclo inicial de senderismo · Felo Monzón.<br>
-  <small>Fotografías y track facilitados por el usuario. Mapa base: OpenStreetMap.</small>
+  <small>Fotografías y track facilitados por el usuario. Ortofoto: Gobierno de Canarias · GRAFCAN / IDECanarias. Mapa alternativo: OpenStreetMap.</small>
 </footer>
 <dialog id="viewer"><img id="big" alt=""><div class="controls"><button id="prev">← Anterior</button><span id="label"></span><button id="next">Siguiente →</button><button id="close">Cerrar ×</button></div></dialog>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -150,11 +150,16 @@ const gpxBase64 = `77u/PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kY
 // Map
 if (typeof L !== 'undefined') {
 const map = L.map('map', { scrollWheelZoom: true });
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '&copy; OpenStreetMap contributors'
+const ortofoto = L.tileLayer.wms('https://idecan1.grafcan.es/ServicioWMS/OrtoExpress', {
+  layers: 'ortoexpress', format: 'image/jpeg', version: '1.1.1',
+  maxZoom: 20, attribution: 'Ortofoto: &copy; Gobierno de Canarias · GRAFCAN / IDECanarias'
 }).addTo(map);
-const line = L.polyline(coords, {color:'#2f7d57', weight:5, opacity:.95}).addTo(map);
+const callejero = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+});
+L.control.layers({'Ortofoto (GRAFCAN)': ortofoto, 'Mapa convencional': callejero}, null, {collapsed:false}).addTo(map);
+L.polyline(coords, {color:'#152a22', weight:8, opacity:.88, interactive:false}).addTo(map);
+const line = L.polyline(coords, {color:'#ffdb4d', weight:5, opacity:1}).addTo(map);
 map.fitBounds(line.getBounds(), {padding:[24,24]});
 L.circleMarker(coords[0], {radius:7,color:'#fff',weight:2,fillColor:'#2f7d57',fillOpacity:1}).addTo(map).bindPopup('Inicio');
 L.circleMarker(coords[coords.length-1], {radius:7,color:'#fff',weight:2,fillColor:'#e88a22',fillOpacity:1}).addTo(map).bindPopup('Final');
