@@ -69,7 +69,7 @@ dialog{border:none;border-radius:18px;padding:0;max-width:min(1100px,92vw);backg
 <header>
   <div class="hero">
     <h1>Los secretos del Guiniguada</h1>
-    <p class="sub">Una propuesta para descubrir el Barranco del Guiniguada: leer el paisaje, interpretar el territorio y valorar un entorno próximo que a menudo pasa desapercibido.</p>
+    <p class="sub">Una propuesta para descubrir el Barranco del Guiniguada con ojos de senderista: leer el paisaje, interpretar el territorio y valorar un entorno próximo que a menudo pasa desapercibido.</p>
     <div class="cta">
       <a class="btn primary" href="#mapa">Ver recorrido</a>
       <a class="btn secondary" href="#visor3d">Abrir vista 3D</a>
@@ -99,7 +99,7 @@ dialog{border:none;border-radius:18px;padding:0;max-width:min(1100px,92vw);backg
     <div>
       <h2>Trazado del recorrido sobre mapa</h2>
       <div id="map" aria-label="Mapa del recorrido"></div>
-      <p class="map-note">Ortofoto territorial de GRAFCAN / IDECanarias con el track en amarillo. Verde: inicio · naranja: final. Puedes cambiar al mapa convencional con el selector de capas.</p>
+      <p class="map-note">Ortofoto PNOA (IGN/CNIG) con el track en amarillo. Verde: inicio · naranja: final. Puedes cambiar al mapa topográfico con el selector de capas.</p>
     </div>
     <div>
       <h2>Perfil de elevación</h2>
@@ -142,7 +142,7 @@ dialog{border:none;border-radius:18px;padding:0;max-width:min(1100px,92vw);backg
 <footer>
   <strong>Los secretos del Guiniguada</strong><br>
   Material didáctico para el alumnado de 1.º del ciclo inicial de senderismo · Felo Monzón.<br>
-  <small>Fotografías y track facilitados por el usuario. Ortofoto: Gobierno de Canarias · GRAFCAN / IDECanarias. Mapa alternativo: OpenStreetMap.</small>
+  <small>Fotografías y track facilitados por el usuario. Ortofotos: IGN / CNIG (PNOA) y Gobierno de Canarias · GRAFCAN / IDECanarias. Mapa alternativo: IGN / CNIG.</small>
 </footer>
 <dialog id="viewer"><img id="big" alt=""><div class="controls"><button id="prev">← Anterior</button><span id="label"></span><button id="next">Siguiente →</button><button id="close">Cerrar ×</button></div></dialog>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -163,14 +163,26 @@ const gpxBase64 = `77u/PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kY
 // Map
 if (typeof L !== 'undefined') {
 const map = L.map('map', { scrollWheelZoom: true });
+const pnoa = L.tileLayer('https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{y}.jpeg', {
+  tms:true, maxNativeZoom:19, maxZoom:20, attribution:'Ortofoto PNOA · © Instituto Geográfico Nacional / CNIG'
+}).addTo(map);
 const ortofoto = L.tileLayer.wms('https://idecan1.grafcan.es/ServicioWMS/OrtoExpress', {
   layers: 'ortoexpress', format: 'image/jpeg', version: '1.1.1',
   maxZoom: 20, attribution: 'Ortofoto: &copy; Gobierno de Canarias · GRAFCAN / IDECanarias'
-}).addTo(map);
-const callejero = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
 });
-L.control.layers({'Ortofoto (GRAFCAN)': ortofoto, 'Mapa convencional': callejero}, null, {collapsed:false}).addTo(map);
+const callejero = L.tileLayer('https://tms-mapa-raster.ign.es/1.0.0/mapa-raster/{z}/{x}/{y}.jpeg', {
+  tms:true, maxNativeZoom:17, maxZoom:20, attribution: '&copy; Instituto Geográfico Nacional / CNIG'
+});
+const note = document.createElement('p');
+note.className = 'map-note';
+note.setAttribute('role','status');
+document.getElementById('map').after(note);
+for (const layer of [pnoa, ortofoto, callejero]) {
+  layer.on('tileerror', () => { if(map.hasLayer(layer)) note.textContent='No se ha podido cargar parte del mapa base. Prueba otra capa en el selector.'; });
+  layer.on('loading', () => { if(map.hasLayer(layer)) note.textContent=''; });
+}
+map.on('baselayerchange', () => { note.textContent=''; });
+L.control.layers({'Ortofoto (PNOA)': pnoa, 'Ortofoto (GRAFCAN)': ortofoto, 'Mapa topográfico (IGN)': callejero}, null, {collapsed:false}).addTo(map);
 L.polyline(coords, {color:'#152a22', weight:8, opacity:.88, interactive:false}).addTo(map);
 const line = L.polyline(coords, {color:'#ffdb4d', weight:5, opacity:1}).addTo(map);
 map.fitBounds(line.getBounds(), {padding:[24,24]});
